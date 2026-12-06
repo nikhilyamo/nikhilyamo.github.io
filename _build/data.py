@@ -257,3 +257,9 @@ CODE_OVERRIDE = {
  "006-3":[],"007-3":[],
 }
 CODE_DROP = {"SS-20","CH-12","SS-H08"}
+
+# Reviewed marketing copy, in original catalogue order.
+from editorial import CATEGORY_COPY, PRODUCT_COPY
+assert len(CATEGORY_COPY)==len(CATS) and len(PRODUCT_COPY)==len(PRODUCTS)
+CATS=[(*c[:5], intro) for c,intro in zip(CATS,CATEGORY_COPY)]
+PRODUCTS=[(*p[:6],intro,*p[7:]) for p,intro in zip(PRODUCTS,PRODUCT_COPY)]
