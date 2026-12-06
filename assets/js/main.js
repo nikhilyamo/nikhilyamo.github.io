@@ -1,55 +1,29 @@
-(function(){
-var d=document;
-var burger=d.querySelector('.burger'),nav=d.getElementById('nav');
-if(burger&&nav){burger.addEventListener('click',function(){var o=nav.classList.toggle('open');burger.setAttribute('aria-expanded',o)})}
-d.querySelectorAll('.dd>button').forEach(function(b){b.addEventListener('click',function(e){var p=b.parentNode;var o=p.classList.toggle('open');b.setAttribute('aria-expanded',o);e.stopPropagation()})});
-d.addEventListener('click',function(e){d.querySelectorAll('.dd.open').forEach(function(x){if(!x.contains(e.target)){x.classList.remove('open');x.firstElementChild.setAttribute('aria-expanded','false')}})});
-d.addEventListener('keydown',function(e){if(e.key==='Escape')d.querySelectorAll('.dd.open').forEach(function(x){x.classList.remove('open')})});
-/* slider */
-var hero=d.querySelector('.hero');
-if(hero){
- var slides=[].slice.call(hero.querySelectorAll('.slide')),dots=d.querySelector('.dots'),i=0,timer=null;
- slides.forEach(function(s,k){var b=d.createElement('button');b.type='button';b.setAttribute('aria-label','Show slide '+(k+1));b.addEventListener('click',function(){go(k,true)});dots.appendChild(b)});
- var db=dots.children;
- function go(n,user){i=(n+slides.length)%slides.length;slides.forEach(function(s,k){s.classList.toggle('on',k===i);s.setAttribute('aria-hidden',k!==i);var l=s.querySelectorAll('a');l.forEach(function(a){a.tabIndex=k===i?0:-1})});for(var k=0;k<db.length;k++)db[k].classList.toggle('on',k===i);if(user)restart()}
- function start(){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;timer=setInterval(function(){go(i+1)},5500)}
- function stop(){clearInterval(timer)}function restart(){stop();start()}
- hero.querySelector('.arr.p').addEventListener('click',function(){go(i-1,true)});
- hero.querySelector('.arr.n').addEventListener('click',function(){go(i+1,true)});
- hero.addEventListener('mouseenter',stop);hero.addEventListener('mouseleave',start);
- var x0=null;hero.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
- hero.addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>45)go(i+(dx<0?1:-1),true);x0=null});
- go(0);start();
-}
-/* contact form -> WhatsApp / email (no server needed) */
-var f=d.getElementById('enq');
-if(f){
- var q=new URLSearchParams(location.search).get('product');
- var sel=f.querySelector('select[name=product]');
- if(q&&sel){for(var o=0;o<sel.options.length;o++){if(sel.options[o].value===q){sel.selectedIndex=o;break}}}
- function msg(){
-  var v=function(n){var e=f.elements[n];return e&&e.value?e.value.trim():''};
-  var pt=sel&&sel.selectedIndex>0?sel.options[sel.selectedIndex].text:'';
-  var L=['Hello Mayur Products,','I would like a quote / more information.',''];
-  if(pt)L.push('Product: '+pt);
-  if(v('qty'))L.push('Quantity / requirement: '+v('qty'));
-  if(v('message'))L.push('Details: '+v('message'));
-  L.push('','Name: '+v('name'));
-  if(v('company'))L.push('Company: '+v('company'));
-  if(v('country'))L.push('Country / city: '+v('country'));
-  if(v('phone'))L.push('Phone / WhatsApp: '+v('phone'));
-  if(v('email'))L.push('Email: '+v('email'));
-  return L.join('\n');
- }
- f.querySelectorAll('[data-send]').forEach(function(b){b.addEventListener('click',function(){
-  if(!f.reportValidity())return;
-  var m=msg();
-  if(b.dataset.send==='wa'){window.open('https://wa.me/'+f.dataset.wa+'?text='+encodeURIComponent(m),'_blank','noopener')}
-  else{location.href='mailto:'+f.dataset.mail+'?subject='+encodeURIComponent('Enquiry from mayurbrass.com')+'&body='+encodeURIComponent(m)}
-  if(window.gtag)gtag('event','generate_lead',{method:b.dataset.send});
- })});
- f.addEventListener('submit',function(e){e.preventDefault()});
-}
-/* track contact clicks */
-d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="tel:"],a[href^="https://wa.me"],a[href^="mailto:"]');if(a&&window.gtag){gtag('event','contact_click',{link_url:a.getAttribute('href')})}});
+(function(){'use strict';const d=document;d.documentElement.classList.add('js');
+const burger=d.querySelector('.burger'), nav=d.getElementById('nav'), dd=d.querySelector('.dd'), ddButton=dd?.querySelector('button');
+function menu(open){if(!dd)return;dd.classList.toggle('open',open);ddButton.setAttribute('aria-expanded',String(open))}
+function mobile(open){nav?.classList.toggle('open',open);burger?.setAttribute('aria-expanded',String(open));if(!open)menu(false)}
+burger?.addEventListener('click',()=>mobile(!nav.classList.contains('open')));ddButton?.addEventListener('click',()=>menu(!dd.classList.contains('open')));
+d.addEventListener('click',e=>{if(dd&&!dd.contains(e.target))menu(false);if(nav&&!nav.contains(e.target)&&!burger?.contains(e.target))mobile(false)});
+d.addEventListener('keydown',e=>{if(e.key==='Escape'){if(dd?.classList.contains('open')){menu(false);ddButton.focus()}else if(nav?.classList.contains('open')){mobile(false);burger.focus()}}});
+d.querySelectorAll('.group-toggle').forEach(b=>b.addEventListener('click',()=>{const open=b.parentElement.classList.toggle('expanded');b.setAttribute('aria-expanded',String(open));b.textContent=open?'−':'+'}));
+d.querySelectorAll('a[href="#original"]').forEach(a=>a.addEventListener('click',()=>{const section=d.querySelector('#original details');if(section)section.open=true}));
+// Preserve the original 12-slide hero and add accessible pause controls.
+const hero=d.querySelector('.hero');if(hero){const slides=[...hero.querySelectorAll('.slide')],dots=hero.querySelector('.dots'),pause=hero.querySelector('.pause');let i=0,timer=null,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,hover=false,focused=false;
+const buttons=slides.map((s,k)=>{let b=d.createElement('button');b.type='button';b.setAttribute('aria-label','Show '+s.querySelector('.t').textContent);b.addEventListener('click',()=>{go(k);start()});dots.append(b);return b});
+function go(n){i=(n+slides.length)%slides.length;slides.forEach((s,k)=>{s.classList.toggle('on',k===i);s.setAttribute('aria-hidden',String(k!==i));s.querySelectorAll('a').forEach(a=>a.tabIndex=k===i?0:-1);buttons[k].classList.toggle('on',k===i);buttons[k].setAttribute('aria-current',k===i?'true':'false')})}
+function stop(){clearInterval(timer);timer=null}function start(){stop();if(!paused&&!hover&&!focused&&!d.hidden)timer=setInterval(()=>go(i+1),6500)}function sync(){pause.textContent=paused?'Play':'Pause';pause.setAttribute('aria-label',paused?'Play carousel':'Pause carousel');start()}
+pause.addEventListener('click',()=>{paused=!paused;sync()});hero.querySelector('.arr.p').addEventListener('click',()=>{go(i-1);start()});hero.querySelector('.arr.n').addEventListener('click',()=>{go(i+1);start()});hero.addEventListener('mouseenter',()=>{hover=true;stop()});hero.addEventListener('mouseleave',()=>{hover=false;start()});hero.addEventListener('focusin',()=>{focused=true;stop()});hero.addEventListener('focusout',e=>{if(!hero.contains(e.relatedTarget)){focused=false;start()}});d.addEventListener('visibilitychange',start);let x=null;hero.addEventListener('touchstart',e=>x=e.touches[0].clientX,{passive:true});hero.addEventListener('touchend',e=>{if(x!==null){const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>45){go(i+(dx<0?1:-1));start()}x=null}},{passive:true});go(0);sync()}
+// Native modal zoom. Image links also work without JS.
+if(typeof HTMLDialogElement!=='undefined'){const modal=d.createElement('dialog');modal.className='zoom-dialog';const bar=d.createElement('div');bar.className='zoom-top';const title=d.createElement('strong');title.id='zoom-title';modal.setAttribute('aria-labelledby',title.id);const close=d.createElement('button');close.textContent='Close ×';close.type='button';const img=d.createElement('img');bar.append(title,close);modal.append(bar,img);d.body.append(modal);let origin;
+close.addEventListener('click',()=>modal.close());modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});modal.addEventListener('close',()=>{img.removeAttribute('src');origin?.focus()});d.querySelectorAll('[data-zoom]').forEach(a=>a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();origin=a;title.textContent=a.dataset.zoom;img.alt=a.dataset.zoom;img.src=a.href;modal.showModal();close.focus()}))}
+// Product-range search: verified model codes and image references.
+const range=d.querySelector('#range-search');if(range){const wrap=range.closest('.catalogue-filter'),cards=[...d.querySelectorAll('.product-card')],status=wrap.querySelector('.filter-status');wrap.hidden=false;function filter(){const q=range.value.trim().toLowerCase();let count=0;cards.forEach(c=>{c.hidden=!c.dataset.search.toLowerCase().includes(q);if(!c.hidden)count++});status.textContent=count+' of '+cards.length+' catalogue views'+(count===0?'. Check the original catalogue below for other model references.':'')}range.addEventListener('input',filter);filter()}
+// Full catalogue search uses a small static index; the normal link list is always available.
+const global=d.getElementById('global-search');if(global){const input=d.getElementById('catalogue-search'),results=d.getElementById('search-results'),status=global.querySelector('.filter-status'),all=d.getElementById('all-ranges');fetch('/assets/js/search-index.json').then(r=>{if(!r.ok)throw Error('index unavailable');return r.json()}).then(index=>{global.hidden=false;function search(){const q=input.value.toLowerCase().trim();results.replaceChildren();all.hidden=!!q;if(!q){status.textContent='Search by product name, category, model or catalogue view reference.';return}let count=0;index.forEach(p=>{const hits=p.views.filter(v=>(v.model+' '+v.ref).toLowerCase().includes(q)),codes=p.codes.filter(c=>c.toLowerCase().includes(q));if(!(p.name+' '+p.category).toLowerCase().includes(q)&&!hits.length&&!codes.length)return;count++;const div=d.createElement('div');div.className='search-match';let a=d.createElement('a');a.href=p.url;a.textContent=p.name;div.append(a);if(hits.length){let line=d.createElement('p');hits.slice(0,12).forEach((v,i)=>{if(i)line.append(' · ');let link=d.createElement('a');link.href=p.url+'#view-'+v.ref;link.textContent=v.model||v.ref;line.append(link)});div.append(line)}else if(codes.length){let line=d.createElement('p');line.textContent='Original catalogue reference: '+codes.join(', ');div.append(line)}results.append(div)});status.textContent=count?count+' matching product range'+(count===1?'':'s'):'No matches. Try a broader product name or reference.'}input.addEventListener('input',search);search()}).catch(()=>{all.hidden=false})}
+// Static enquiry form: open the chosen app, never send automatically.
+const f=d.getElementById('enq');if(f){const params=new URLSearchParams(location.search),sel=f.elements.product,product=params.get('product'),model=params.get('model');if(product&&sel&&[...sel.options].some(o=>o.value===product))sel.value=product;if(model&&f.elements.message)f.elements.message.value='Model / catalogue reference: '+model.slice(0,160)+'\n';
+function msg(){const v=n=>f.elements[n]?.value?.trim()||'',pt=sel?.value?sel.options[sel.selectedIndex].text:'';return ['Hello Mayur Products,','I would like a quotation.','',pt?'Product: '+pt:'',v('qty')?'Quantity / requirement: '+v('qty'):'',v('message')?'Details: '+v('message'):'','Name: '+v('name'),v('company')?'Company: '+v('company'):'',v('country')?'Country / city: '+v('country'):'',v('phone')?'WhatsApp: '+v('phone'):'',v('email')?'Email: '+v('email'):''].filter(Boolean).join('\n')}
+f.querySelectorAll('[data-send]').forEach(b=>b.addEventListener('click',()=>{if(!f.reportValidity())return;const m=msg();if(b.dataset.send==='wa')window.open('https://wa.me/'+f.dataset.wa+'?text='+encodeURIComponent(m),'_blank','noopener');else location.href='mailto:'+f.dataset.mail+'?subject='+encodeURIComponent('Product enquiry | Mayur Brass')+'&body='+encodeURIComponent(m);if(window.gtag)gtag('event','contact_click',{method:b.dataset.send})}));f.addEventListener('submit',e=>e.preventDefault())}
+// No customer-entered details or prefilled messages are passed to analytics.
+d.addEventListener('click',e=>{const a=e.target.closest?.('a[href^="https://wa.me"],a[href^="mailto:"]');if(a&&window.gtag)gtag('event','contact_click',{method:a.href.startsWith('mailto:')?'email':'whatsapp'})});
 })();
